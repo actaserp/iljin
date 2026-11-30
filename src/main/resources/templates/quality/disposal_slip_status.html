@@ -1,0 +1,116 @@
+<html layout:decorate="~{layout_page}">
+<head></head>
+
+<th:block layout:fragment="content">
+  <div class="layout-contents">
+    <div class="page-title-wrap">
+      <div class="left">
+        <h2>폐기전표현황</h2>
+        <a title="북마크" class="bookmark toggle">내 메뉴</a>
+      </div>
+      <ul class="page-navi">
+        <li><img th:src="@{/images/icon/ico-nav-home.svg}" alt="홈아이콘"></li>
+        <li>품질관리</li>
+        <li>폐기전표현황</li>
+      </ul>
+    </div>
+    <section class="section">
+      <div class="section-top">
+        <form id="searchForm" autocomplete="off" onsubmit="return false;">
+          <div class="search-wrap">
+            <dl>
+              <dt>폐기일</dt>
+              <dd>
+                <ul class="date-box">
+                  <li><input type="date" id="srchStartDt" name="srchStartDt"><label for="srchStartDt" class="hide">시작일</label></li>
+                  <li><input type="date" id="srchEndDt" name="srchEndDt"><label for="srchEndDt" class="hide">종료일</label></li>
+                </ul>
+              </dd>
+            </dl>
+            <dl>
+              <dt><label for="cboHouse">창고</label></dt>
+              <dd><div class="srch-box"><select id="cboHouse" name="cboHouse"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="cboMatType">품목유형</label></dt>
+              <dd><div class="srch-box"><select id="cboMatType" name="cboMatType"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="txtMatName">품명</label></dt>
+              <dd><div class="srch-box"><input id="txtMatName" name="txtMatName"/></div></dd>
+            </dl>
+            <dl>
+              <dt>&nbsp;</dt>
+              <dd>
+                <a class="btn btn-delete" title="검색" id="btnSearch">
+                  <img th:src="@{/images/icon/btn-srch.svg}" alt="검색 아이콘">검색
+                </a>
+              </dd>
+            </dl>
+          </div>
+        </form>
+      </div>
+      <div class="container-fluid" style="">
+        <div id="main-grid" style="height: 720px;"></div>
+      </div>
+    </section>
+  </div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+  <script type="text/javascript">
+    // 폐기전표현황 : 조회 전용 (사업계획서 기능표 '폐기전표현황' — 2026-11-25 추가)
+    class StatusPage {
+      constructor() {
+        this.grid = new EditTable('#main-grid', {
+          readOnly: true,
+          rowNumbers: true,
+          fileName: '폐기전표현황',
+          columns: [
+          {"key": "InoutDate", "header": "폐기일", "width": 100, "align": "center"},
+          {"key": "InoutTime", "header": "시간", "width": 65, "align": "center"},
+          {"key": "store_house_name", "header": "창고", "width": 90, "align": "center"},
+          {"key": "material_type", "header": "품목유형", "width": 80, "align": "center"},
+          {"key": "material_code", "header": "품목코드", "width": 110, "align": "center"},
+          {"key": "material_name", "header": "품목명", "width": 200},
+          {"key": "unit_name", "header": "단위", "width": 50, "align": "center"},
+          {"key": "OutputQty", "header": "폐기수량", "width": 85, "align": "right", "format": "n0"},
+          {"key": "Description", "header": "폐기사유", "width": 200},
+          {"key": "inout_state", "header": "상태", "width": 70, "align": "center"}
+          ]
+        });
+
+      }
+
+      searchDataBind() {
+        let f = $('#searchForm');
+        let data = {
+          srchStartDt: f.find('#srchStartDt').val(),
+          srchEndDt: f.find('#srchEndDt').val(),
+          house_pk: f.find('#cboHouse').val(),
+          mat_type: f.find('#cboMatType').val(),
+          keyword: f.find('#txtMatName').val(),
+          spjangcd: sessionStorage.getItem('spjangcd')
+        };
+        let result = AjaxUtil.getSyncData('/api/inventory/material_inout/read_disposal', data);
+        this.grid.setData(result && Array.isArray(result.data) ? result.data : []);
+
+      }
+    }
+
+    let page = null;
+
+    $(document).ready(function () {
+      $('#srchStartDt').val(CommonUtil.getYYYYMMDD(-90));
+      $('#srchEndDt').val(CommonUtil.getYYYYMMDD(0));
+      AjaxUtil.fillSelectOptions($('#cboHouse'), 'store_house', 'all');
+      AjaxUtil.fillSelectOptions($('#cboMatType'), 'system_code', 'all', false, 'mat_type');
+      page = new StatusPage();
+      $('#btnSearch').on('click', function () { page.searchDataBind(); });
+      $('#searchForm').on('change', 'select, input[type=checkbox]', function () { page.searchDataBind(); });
+      $('#searchForm').on('keydown', 'input', function (e) { if (e.key === 'Enter') { e.preventDefault(); page.searchDataBind(); } });
+      page.searchDataBind();
+    });
+  </script>
+</th:block>
+</html>

@@ -1,0 +1,133 @@
+<html layout:decorate="~{layout_page}">
+<head></head>
+
+<th:block layout:fragment="content">
+  <div class="layout-contents">
+    <div class="page-title-wrap">
+      <div class="left">
+        <h2>BOM현황</h2>
+        <a title="북마크" class="bookmark toggle">내 메뉴</a>
+      </div>
+      <ul class="page-navi">
+        <li><img th:src="@{/images/icon/ico-nav-home.svg}" alt="홈아이콘"></li>
+        <li>기준정보</li>
+        <li>BOM현황</li>
+      </ul>
+    </div>
+    <section class="section">
+      <div class="section-top">
+        <form id="searchForm" autocomplete="off" onsubmit="return false;">
+          <div class="search-wrap">
+            <dl>
+              <dt><label for="cboMatType">품목유형</label></dt>
+              <dd><div class="srch-box"><select id="cboMatType" name="cboMatType"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="cboMatGroup">품목그룹</label></dt>
+              <dd><div class="srch-box"><select id="cboMatGroup" name="cboMatGroup"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="txtMatName">품목명</label></dt>
+              <dd><div class="srch-box"><input id="txtMatName" name="txtMatName"/></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="chkCurrent">현재 적용만</label></dt>
+              <dd><input type="checkbox" id="chkCurrent" name="chkCurrent" checked></dd>
+            </dl>
+            <dl>
+              <dt>&nbsp;</dt>
+              <dd>
+                <a class="btn btn-delete" title="검색" id="btnSearch">
+                  <img th:src="@{/images/icon/btn-srch.svg}" alt="검색 아이콘">검색
+                </a>
+              </dd>
+            </dl>
+          </div>
+        </form>
+      </div>
+      <div class="container-fluid" style="display:flex; gap:10px;">
+        <div style="flex: 3; min-width: 0;">
+          <div id="main-grid" style="height: 720px;"></div>
+        </div>
+        <div style="flex: 2; min-width: 0;">
+          <div class="title_box"><span class="right_align rpt">구성품목</span></div>
+          <div id="comp-grid" style="height: 690px;"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+  <script type="text/javascript">
+    // BOM현황 : 조회 전용 (사업계획서 기능표 'BOM현황' — 2026-11-25 추가)
+    class StatusPage {
+      constructor() {
+        this.grid = new EditTable('#main-grid', {
+          readOnly: true,
+          rowNumbers: true,
+          fileName: 'BOM현황',
+          columns: [
+          {"key": "mat_type", "header": "품목구분", "width": 80, "align": "center"},
+          {"key": "mat_group_name", "header": "품목그룹", "width": 90},
+          {"key": "mat_code", "header": "(반)제품코드", "width": 110, "align": "center"},
+          {"key": "mat_name", "header": "(반)제품명", "width": 180},
+          {"key": "Name", "header": "BOM명", "width": 200},
+          {"key": "bom_type_name", "header": "BOM종류", "width": 90, "align": "center"},
+          {"key": "OutputAmount", "header": "기준수량", "width": 70, "align": "right"},
+          {"key": "unit", "header": "단위", "width": 60, "align": "center"},
+          {"key": "Version", "header": "Ver.", "width": 50, "align": "center"},
+          {"key": "StartDate", "header": "적용시작일", "width": 120, "align": "center"},
+          {"key": "EndDate", "header": "적용종료일", "width": 120, "align": "center"}
+          ],
+          onSelect: (row) => this.showComp(row)
+        });
+        this.comp = new EditTable('#comp-grid', {
+          readOnly: true, rowNumbers: true, selectFirst: false, fileName: 'BOM 구성품목',
+          columns: [
+            {key: 'mat_type', header: '품목구분', width: 80, align: 'center'},
+            {key: 'mat_code', header: '품목코드', width: 110, align: 'center'},
+            {key: 'mat_name', header: '품목명', width: '1*'},
+            {key: 'Amount', header: '필요수량', width: 80, align: 'right'},
+            {key: 'unit', header: '단위', width: 60, align: 'center'},
+            {key: 'Description', header: '비고', width: 120}
+          ]
+        });
+      }
+
+      showComp(row) {
+        if (!row || !row.id) { this.comp.setData([]); return; }
+        let result = AjaxUtil.getSyncData('/api/definition/bom/bom_comp_list', {id: row.id});
+        this.comp.setData(result && Array.isArray(result.data) ? result.data : []);
+      }
+
+      searchDataBind() {
+        let f = $('#searchForm');
+        let data = {
+          mat_type: f.find('#cboMatType').val(),
+          mat_group: f.find('#cboMatGroup').val(),
+          mat_name: f.find('#txtMatName').val(),
+          not_past_flag: f.find('#chkCurrent').is(':checked') ? 'Y' : '',
+          spjangcd: sessionStorage.getItem('spjangcd')
+        };
+        let result = AjaxUtil.getSyncData('/api/definition/bom/read', data);
+        this.grid.setData(result && Array.isArray(result.data) ? result.data : []);
+
+      }
+    }
+
+    let page = null;
+
+    $(document).ready(function () {
+      AjaxUtil.fillSelectOptions($('#cboMatType'), 'system_code', 'all', false, 'mat_type');
+      AjaxUtil.fillSelectOptions($('#cboMatGroup'), 'material_group', 'all', false);
+      $('#cboMatType').on('change', function () { AjaxUtil.fillSelectOptions($('#cboMatGroup'), 'material_group', 'all', false, $(this).val()); });
+      page = new StatusPage();
+      $('#btnSearch').on('click', function () { page.searchDataBind(); });
+      $('#searchForm').on('change', 'select, input[type=checkbox]', function () { page.searchDataBind(); });
+      $('#searchForm').on('keydown', 'input', function (e) { if (e.key === 'Enter') { e.preventDefault(); page.searchDataBind(); } });
+      page.searchDataBind();
+    });
+  </script>
+</th:block>
+</html>

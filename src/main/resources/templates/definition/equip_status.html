@@ -1,0 +1,107 @@
+<html layout:decorate="~{layout_page}">
+<head></head>
+
+<th:block layout:fragment="content">
+  <div class="layout-contents">
+    <div class="page-title-wrap">
+      <div class="left">
+        <h2>설비등록현황</h2>
+        <a title="북마크" class="bookmark toggle">내 메뉴</a>
+      </div>
+      <ul class="page-navi">
+        <li><img th:src="@{/images/icon/ico-nav-home.svg}" alt="홈아이콘"></li>
+        <li>설비관리</li>
+        <li>설비등록현황</li>
+      </ul>
+    </div>
+    <section class="section">
+      <div class="section-top">
+        <form id="searchForm" autocomplete="off" onsubmit="return false;">
+          <div class="search-wrap">
+            <dl>
+              <dt><label for="cboEquipmentGroup">설비그룹</label></dt>
+              <dd><div class="srch-box"><select id="cboEquipmentGroup" name="cboEquipmentGroup"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="cboWorkcenter">워크센터</label></dt>
+              <dd><div class="srch-box"><select id="cboWorkcenter" name="cboWorkcenter"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="txtEquipment">설비명</label></dt>
+              <dd><div class="srch-box"><input id="txtEquipment" name="txtEquipment"/></div></dd>
+            </dl>
+            <dl>
+              <dt>&nbsp;</dt>
+              <dd>
+                <a class="btn btn-delete" title="검색" id="btnSearch">
+                  <img th:src="@{/images/icon/btn-srch.svg}" alt="검색 아이콘">검색
+                </a>
+              </dd>
+            </dl>
+          </div>
+        </form>
+      </div>
+      <div class="container-fluid" style="">
+        <div id="main-grid" style="height: 720px;"></div>
+      </div>
+    </section>
+  </div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+  <script type="text/javascript">
+    // 설비등록현황 : 조회 전용 (사업계획서 기능표 '설비등록현황' — 2026-11-25 추가)
+    class StatusPage {
+      constructor() {
+        this.grid = new EditTable('#main-grid', {
+          readOnly: true,
+          rowNumbers: true,
+          fileName: '설비등록현황',
+          columns: [
+          {"key": "Code", "header": "설비코드", "width": 100, "align": "center"},
+          {"key": "Name", "header": "설비명", "width": 160},
+          {"key": "group_name", "header": "설비그룹", "width": 100, "align": "center"},
+          {"key": "workcenter_name", "header": "워크센터", "width": 100, "align": "center"},
+          {"key": "Maker", "header": "제조사", "width": 100},
+          {"key": "Model", "header": "모델", "width": 100},
+          {"key": "ManageNumber", "header": "관리번호", "width": 100, "align": "center"},
+          {"key": "SerialNumber", "header": "제조번호", "width": 100, "align": "center"},
+          {"key": "PurchaseDate", "header": "구입일", "width": 100, "align": "center"},
+          {"key": "InstallDate", "header": "설치일", "width": 100, "align": "center"},
+          {"key": "PurchaseCost", "header": "구입금액", "width": 100, "align": "right", "format": "n0"},
+          {"key": "Manager", "header": "관리자", "width": 80, "align": "center"},
+          {"key": "DepartName", "header": "관리부서", "width": 90, "align": "center"},
+          {"key": "Status", "header": "상태", "width": 70, "align": "center"},
+          {"key": "Description", "header": "비고", "width": 150}
+          ]
+        });
+
+      }
+
+      searchDataBind() {
+        let f = $('#searchForm');
+        let data = {
+          group: f.find('#cboEquipmentGroup').val(),
+          workcenter: f.find('#cboWorkcenter').val(),
+          equipment: f.find('#txtEquipment').val()
+        };
+        let result = AjaxUtil.getSyncData('/api/definition/equipment/read', data);
+        this.grid.setData(result && Array.isArray(result.data) ? result.data : []);
+
+      }
+    }
+
+    let page = null;
+
+    $(document).ready(function () {
+      AjaxUtil.fillSelectOptions($('#cboEquipmentGroup'), 'equipment_group', 'all');
+      AjaxUtil.fillSelectOptions($('#cboWorkcenter'), 'workcenter', 'all');
+      page = new StatusPage();
+      $('#btnSearch').on('click', function () { page.searchDataBind(); });
+      $('#searchForm').on('change', 'select, input[type=checkbox]', function () { page.searchDataBind(); });
+      $('#searchForm').on('keydown', 'input', function (e) { if (e.key === 'Enter') { e.preventDefault(); page.searchDataBind(); } });
+      page.searchDataBind();
+    });
+  </script>
+</th:block>
+</html>

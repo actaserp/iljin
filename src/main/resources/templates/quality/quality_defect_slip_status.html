@@ -1,0 +1,120 @@
+<html layout:decorate="~{layout_page}">
+<head></head>
+
+<th:block layout:fragment="content">
+  <div class="layout-contents">
+    <div class="page-title-wrap">
+      <div class="left">
+        <h2>불량전표현황</h2>
+        <a title="북마크" class="bookmark toggle">내 메뉴</a>
+      </div>
+      <ul class="page-navi">
+        <li><img th:src="@{/images/icon/ico-nav-home.svg}" alt="홈아이콘"></li>
+        <li>품질관리</li>
+        <li>불량전표현황</li>
+      </ul>
+    </div>
+    <section class="section">
+      <div class="section-top">
+        <form id="searchForm" autocomplete="off" onsubmit="return false;">
+          <div class="search-wrap">
+            <dl>
+              <dt>불량일자</dt>
+              <dd>
+                <ul class="date-box">
+                  <li><input type="date" id="srchStartDt" name="srchStartDt"><label for="srchStartDt" class="hide">시작일</label></li>
+                  <li><input type="date" id="srchEndDt" name="srchEndDt"><label for="srchEndDt" class="hide">종료일</label></li>
+                </ul>
+              </dd>
+            </dl>
+            <dl>
+              <dt><label for="cboHouse">창고</label></dt>
+              <dd><div class="srch-box"><select id="cboHouse" name="cboHouse"></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="cboState">상태</label></dt>
+              <dd><div class="srch-box"><select id="cboState" name="cboState"><option value="">전체</option><option value="draft">작성중</option><option value="confirmed">확정</option></select></div></dd>
+            </dl>
+            <dl>
+              <dt><label for="txtKeyword">품목명</label></dt>
+              <dd><div class="srch-box"><input id="txtKeyword" name="txtKeyword"/></div></dd>
+            </dl>
+            <dl>
+              <dt>&nbsp;</dt>
+              <dd>
+                <a class="btn btn-delete" title="검색" id="btnSearch">
+                  <img th:src="@{/images/icon/btn-srch.svg}" alt="검색 아이콘">검색
+                </a>
+              </dd>
+            </dl>
+          </div>
+        </form>
+      </div>
+      <div class="container-fluid" style="">
+        <div id="main-grid" style="height: 720px;"></div>
+      </div>
+    </section>
+  </div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+  <script type="text/javascript">
+    // 불량전표현황 : 조회 전용 (사업계획서 기능표 '불량전표현황' — 2026-11-25 추가)
+    class StatusPage {
+      constructor() {
+        this.grid = new EditTable('#main-grid', {
+          readOnly: true,
+          rowNumbers: true,
+          fileName: '불량전표현황',
+          columns: [
+          {"key": "defect_no", "header": "전표번호", "width": 150, "align": "center"},
+          {"key": "defect_date", "header": "불량일자", "width": 100, "align": "center"},
+          {"key": "house_name", "header": "창고", "width": 100, "align": "center"},
+          {"key": "process", "header": "발생공정", "width": 100, "align": "center"},
+          {"key": "material_type", "header": "품목유형", "width": 80, "align": "center"},
+          {"key": "material_code", "header": "품목코드", "width": 110, "align": "center"},
+          {"key": "material_name", "header": "품목명", "width": 180},
+          {"key": "unit_name", "header": "단위", "width": 50, "align": "center"},
+          {"key": "bad_qty", "header": "불량수량", "width": 85, "align": "right", "format": "n0"},
+          {"key": "bad_type_name", "header": "불량유형", "width": 100, "align": "center"},
+          {"key": "bad_reason", "header": "불량사유", "width": 150},
+          {"key": "disposal_name", "header": "처리방법", "width": 100, "align": "center"},
+          {"key": "manager", "header": "담당자", "width": 90, "align": "center"},
+          {"key": "state_name", "header": "상태", "width": 80, "align": "center"},
+          {"key": "description", "header": "비고", "width": 150}
+          ]
+        });
+
+      }
+
+      searchDataBind() {
+        let f = $('#searchForm');
+        let data = {
+          start: f.find('#srchStartDt').val(),
+          end: f.find('#srchEndDt').val(),
+          house_id: f.find('#cboHouse').val(),
+          state: f.find('#cboState').val(),
+          keyword: f.find('#txtKeyword').val(),
+          spjangcd: sessionStorage.getItem('spjangcd')
+        };
+        let result = AjaxUtil.getSyncData('/api/quality/defect_slip/read', data);
+        this.grid.setData(result && Array.isArray(result.data) ? result.data : []);
+
+      }
+    }
+
+    let page = null;
+
+    $(document).ready(function () {
+      $('#srchStartDt').val(CommonUtil.getYYYYMMDD(-90));
+      $('#srchEndDt').val(CommonUtil.getYYYYMMDD(0));
+      AjaxUtil.fillSelectOptions($('#cboHouse'), 'store_house', 'all');
+      page = new StatusPage();
+      $('#btnSearch').on('click', function () { page.searchDataBind(); });
+      $('#searchForm').on('change', 'select, input[type=checkbox]', function () { page.searchDataBind(); });
+      $('#searchForm').on('keydown', 'input', function (e) { if (e.key === 'Enter') { e.preventDefault(); page.searchDataBind(); } });
+      page.searchDataBind();
+    });
+  </script>
+</th:block>
+</html>

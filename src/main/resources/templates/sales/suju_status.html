@@ -1,0 +1,107 @@
+<html layout:decorate="~{layout_page}">
+<head></head>
+
+<th:block layout:fragment="content">
+  <div class="layout-contents">
+    <div class="page-title-wrap">
+      <div class="left">
+        <h2>수주현황</h2>
+        <a title="북마크" class="bookmark toggle">내 메뉴</a>
+      </div>
+      <ul class="page-navi">
+        <li><img th:src="@{/images/icon/ico-nav-home.svg}" alt="홈아이콘"></li>
+        <li>영업관리</li>
+        <li>수주현황</li>
+      </ul>
+    </div>
+    <section class="section">
+      <div class="section-top">
+        <form id="searchForm" autocomplete="off" onsubmit="return false;">
+          <div class="search-wrap">
+            <dl>
+              <dt>수주일</dt>
+              <dd>
+                <ul class="date-box">
+                  <li><input type="date" id="srchStartDt" name="srchStartDt"><label for="srchStartDt" class="hide">시작일</label></li>
+                  <li><input type="date" id="srchEndDt" name="srchEndDt"><label for="srchEndDt" class="hide">종료일</label></li>
+                </ul>
+              </dd>
+            </dl>
+            <dl>
+              <dt><label for="txtCompany">거래처</label></dt>
+              <dd><div class="srch-box"><input id="txtCompany" name="txtCompany"/></div></dd>
+            </dl>
+            <dl>
+              <dt>&nbsp;</dt>
+              <dd>
+                <a class="btn btn-delete" title="검색" id="btnSearch">
+                  <img th:src="@{/images/icon/btn-srch.svg}" alt="검색 아이콘">검색
+                </a>
+              </dd>
+            </dl>
+          </div>
+        </form>
+      </div>
+      <div class="container-fluid" style="">
+        <div id="main-grid" style="height: 720px;"></div>
+      </div>
+    </section>
+  </div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+  <script type="text/javascript">
+    // 수주현황 : 조회 전용 (사업계획서 기능표 '수주현황' — 2026-11-25 추가)
+    class StatusPage {
+      constructor() {
+        this.grid = new EditTable('#main-grid', {
+          readOnly: true,
+          rowNumbers: true,
+          fileName: '수주현황',
+          columns: [
+          {"key": "JumunNumber", "header": "수주번호", "width": 130, "align": "center"},
+          {"key": "JumunDate", "header": "수주일", "width": 100, "align": "center"},
+          {"key": "DueDate", "header": "납기일", "width": 100, "align": "center"},
+          {"key": "CompanyName", "header": "거래처", "width": 140},
+          {"key": "projno", "header": "프로젝트", "width": 110, "align": "center"},
+          {"key": "product_name", "header": "품목", "width": 200},
+          {"key": "SujuTypeName", "header": "수주구분", "width": 80, "align": "center"},
+          {"key": "sujuPrice", "header": "공급가", "width": 100, "align": "right", "format": "n0"},
+          {"key": "sujuVat", "header": "부가세", "width": 90, "align": "right", "format": "n0"},
+          {"key": "TotalPrice", "header": "합계", "width": 110, "align": "right", "format": "n0"},
+          {"key": "StateName", "header": "상태", "width": 80, "align": "center"},
+          {"key": "ShipmentStateName", "header": "출하상태", "width": 80, "align": "center"},
+          {"key": "Description", "header": "비고", "width": 150}
+          ]
+        });
+
+      }
+
+      searchDataBind() {
+        let f = $('#searchForm');
+        let data = {
+          start: f.find('#srchStartDt').val(),
+          end: f.find('#srchEndDt').val(),
+          company: f.find('#txtCompany').val(),
+          spjangcd: sessionStorage.getItem('spjangcd')
+        };
+        let result = AjaxUtil.getSyncData('/api/sales/suju/read', data);
+        this.grid.setData(result && Array.isArray(result.data) ? result.data : []);
+
+      }
+    }
+
+    let page = null;
+
+    $(document).ready(function () {
+      $('#srchStartDt').val(CommonUtil.getYYYYMMDD(-365));
+      $('#srchEndDt').val(CommonUtil.getYYYYMMDD(30));
+      page = new StatusPage();
+      $('#btnSearch').on('click', function () { page.searchDataBind(); });
+      $('#searchForm').on('change', 'select, input[type=checkbox]', function () { page.searchDataBind(); });
+      $('#searchForm').on('keydown', 'input', function (e) { if (e.key === 'Enter') { e.preventDefault(); page.searchDataBind(); } });
+      page.searchDataBind();
+    });
+  </script>
+</th:block>
+</html>

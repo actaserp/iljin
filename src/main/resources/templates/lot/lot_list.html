@@ -370,11 +370,12 @@
                     }
                 });
                 this.grid2.hostElement.addEventListener('dblclick', function (e) {
-                    const ht = this.grid2.hitTest(e);
+                    // 예전 : this.grid2 (this = 표 요소라 오류) · 'prod'(등록 정보) 팝업 → 소비 정보 팝업으로
+                    const ht = _this.grid2.hitTest(e);
 
                     if (ht.cellType === 'cell') {
-                        const item = this.grid2.getPageRows()[ht.row];
-                        _this.showPopup('prod', item);  // ← 여기에서 this 대신 item 직접 넘김
+                        const item = _this.grid2.getPageRows()[ht.row];
+                        _this.showPopup('consu', item);
                     }
                 });
                 this.grid2.opts.fileName = 'LOT 소비내역';

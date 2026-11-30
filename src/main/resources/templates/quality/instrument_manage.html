@@ -1,0 +1,249 @@
+<html layout:decorate="~{layout_page}">
+<head></head>
+
+<th:block layout:fragment="content">
+  <div class="layout-contents">
+    <div class="page-title-wrap">
+      <div class="left">
+        <h2>계측기 관리</h2>
+        <a title="북마크" class="bookmark toggle">내 메뉴</a>
+      </div>
+      <ul class="page-navi">
+        <li><img th:src="@{/images/icon/ico-nav-home.svg}" alt="홈아이콘"></li>
+        <li>품질관리</li>
+        <li>계측기 관리</li>
+      </ul>
+    </div>
+    <section class="section">
+      <div class="section-top">
+        <form id="searchForm" autocomplete="off" onsubmit="return false;" style="width:100%;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; width:100%; gap:16px;">
+            <div class="search-wrap">
+              <dl>
+                <dt>실시일</dt>
+                <dd>
+                  <ul class="date-box">
+                    <li><input type="date" id="srchStartDt" name="srchStartDt"><label for="srchStartDt" class="hide">시작일</label></li>
+                    <li><input type="date" id="srchEndDt" name="srchEndDt"><label for="srchEndDt" class="hide">종료일</label></li>
+                  </ul>
+                </dd>
+              </dl>
+              <dl>
+                <dt><label for="cboHistType">구분</label></dt>
+                <dd><div class="srch-box"><select id="cboHistType" name="cboHistType">
+                  <option value="">전체</option><option value="calib">교정</option><option value="check">점검</option>
+                  <option value="repair">수리</option><option value="scrap">폐기</option>
+                </select></div></dd>
+              </dl>
+              <dl>
+                <dt><label for="txtKeyword">계측기</label></dt>
+                <dd><div class="srch-box"><input id="txtKeyword" name="txtKeyword" placeholder="코드 · 이름"/></div></dd>
+              </dl>
+              <dl>
+                <dt>&nbsp;</dt>
+                <dd>
+                  <a class="btn btn-delete" title="검색" id="btnSearch">
+                    <img th:src="@{/images/icon/btn-srch.svg}" alt="검색 아이콘">검색
+                  </a>
+                </dd>
+              </dl>
+            </div>
+            <div class="button-wrap" style="white-space:nowrap;">
+              <ul>
+                <li><a class="btn y_write_auth" title="이력 등록" id="btnAdd" style="background-color:#03428E; color:white;">이력 등록</a></li>
+                <li><a class="btn y_write_auth" title="수정" id="btnEdit">수정</a></li>
+                <li><a class="btn y_write_auth" title="삭제" id="btnDelete">삭제</a></li>
+              </ul>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="container-fluid">
+        <div id="hist-grid" style="height: 700px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 교정 · 점검 이력 등록/수정 팝업 -->
+  <script type="text/x-tmpl" id="histPopup">
+    <div class="content_wrap popup">
+      <div class="table-wrap">
+        <form id="histForm">
+          <input type="hidden" id="hist_id" name="hist_id">
+          <table class="write-table">
+            <tbody>
+              <tr>
+                <th style="text-align:center"><label for="instrument_id">계측기*</label></th>
+                <td colspan="3"><select id="instrument_id" name="instrument_id" style="width:100%;"></select></td>
+              </tr>
+              <tr>
+                <th style="text-align:center"><label for="hist_date">실시일*</label></th>
+                <td><input type="date" id="hist_date" name="hist_date"></td>
+                <th style="text-align:center"><label for="hist_type">구분*</label></th>
+                <td><select id="hist_type" name="hist_type">
+                  <option value="calib">교정</option><option value="check">점검</option>
+                  <option value="repair">수리</option><option value="scrap">폐기</option>
+                </select></td>
+              </tr>
+              <tr>
+                <th style="text-align:center"><label for="result">결과</label></th>
+                <td><select id="result" name="result">
+                  <option value="pass">합격</option><option value="fail">불합격</option><option value="">-</option>
+                </select></td>
+                <th style="text-align:center"><label for="next_date">다음 예정일</label></th>
+                <td><input type="date" id="next_date" name="next_date"></td>
+              </tr>
+              <tr>
+                <th style="text-align:center"><label for="agency">교정기관</label></th>
+                <td><input id="agency" name="agency"></td>
+                <th style="text-align:center"><label for="cert_no">성적서 번호</label></th>
+                <td><input id="cert_no" name="cert_no"></td>
+              </tr>
+              <tr>
+                <th style="text-align:center"><label for="cost">비용</label></th>
+                <td><input id="cost" name="cost" type="number"></td>
+                <th style="text-align:center"><label for="manager">담당자</label></th>
+                <td><input id="manager" name="manager"></td>
+              </tr>
+              <tr>
+                <th style="text-align:center"><label for="description">내용</label></th>
+                <td colspan="3"><textarea style="height:70px;" id="description" name="description"></textarea></td>
+              </tr>
+            </tbody>
+          </table>
+        </form>
+      </div>
+      <div class="popup-button">
+        <button type="button" class="btn-popup y_write_auth" id="btnSave"><span>저장</span></button>
+        <button type="button" class="btn-popup" id="modal-close-button"><span>닫기</span></button>
+      </div>
+    </div>
+  </script>
+</th:block>
+
+<th:block layout:fragment="scripts">
+  <script type="text/javascript">
+    // 계측기 관리 : 계측기별 교정 · 점검 · 수리 · 폐기 이력 (사업계획서 품질관리 '계측기 관리', 2026-11-25)
+    // 계측기 자체(코드 · 교정주기 등)는 '계측기 기준정보' 화면에서 등록
+    const gUrl = '/api/quality/instrument';
+
+    class InstrumentManage {
+      constructor() {
+        this.instruments = [];
+        this.grid = new EditTable('#hist-grid', {
+          readOnly: true,
+          rowNumbers: true,
+          fileName: '계측기 관리',
+          columns: [
+            {key: 'hist_date',      header: '실시일',     width: 100, align: 'center'},
+            {key: 'hist_type_name', header: '구분',       width: 70,  align: 'center'},
+            {key: 'inst_code',      header: '계측기코드', width: 110, align: 'center'},
+            {key: 'inst_name',      header: '계측기명',   width: 160},
+            {key: 'manage_no',      header: '관리번호',   width: 100, align: 'center'},
+            {key: 'result_name',    header: '결과',       width: 70,  align: 'center', cellClass: r => r.result === 'fail' ? 'et-red' : r.result === 'pass' ? 'et-green' : ''},
+            {key: 'next_date',      header: '다음 예정일', width: 100, align: 'center'},
+            {key: 'agency',         header: '교정기관',   width: 130},
+            {key: 'cert_no',        header: '성적서 번호', width: 110, align: 'center'},
+            {key: 'cost',           header: '비용',       width: 90,  align: 'right', format: 'n0'},
+            {key: 'manager',        header: '담당자',     width: 80,  align: 'center'},
+            {key: 'description',    header: '내용',       width: '1*'}
+          ]
+        });
+        this.grid.hostElement.addEventListener('dblclick', () => { if (this.grid.current()) this.showPopup(this.grid.current()); });
+      }
+
+      loadInstruments() {
+        let r = AjaxUtil.getSyncData(gUrl + '/read', {spjangcd: sessionStorage.getItem('spjangcd')});
+        this.instruments = r && Array.isArray(r.data) ? r.data : [];
+      }
+
+      searchDataBind() {
+        let f = $('#searchForm');
+        let result = AjaxUtil.getSyncData(gUrl + '/history', {
+          start: f.find('#srchStartDt').val(),
+          end: f.find('#srchEndDt').val(),
+          hist_type: f.find('#cboHistType').val(),
+          keyword: f.find('#txtKeyword').val(),
+          spjangcd: sessionStorage.getItem('spjangcd')
+        });
+        this.grid.setData(result && Array.isArray(result.data) ? result.data : []);
+      }
+
+      showPopup(row) {
+        const _this = this;
+        const isEdit = !!(row && row.hist_id);
+        const $content = $(tmpl('histPopup', {}));
+        const modal = new PopupDraggable(isEdit ? '계측기 이력 수정' : '계측기 이력 등록');
+        modal.open({width: 820, height: 460, $content});
+
+        this.loadInstruments();
+        const $inst = $content.find('#instrument_id').empty().append($('<option>').val('').text('선택하세요'));
+        this.instruments.forEach(i => $inst.append($('<option>').val(i.inst_id).text(i.code + '  ' + i.name + (i.state === 'scrap' ? ' (폐기)' : ''))));
+        if (!this.instruments.length) Alert.alert('', '먼저 계측기 기준정보에서 계측기를 등록하세요.');
+
+        if (isEdit) {
+          ['hist_id', 'instrument_id', 'hist_date', 'hist_type', 'result', 'next_date', 'agency', 'cert_no', 'cost', 'manager', 'description']
+            .forEach(k => $content.find('#' + k).val(row[k] == null ? '' : row[k]));
+        } else {
+          $content.find('#hist_date').val(CommonUtil.getYYYYMMDD());
+        }
+
+        // 교정 : 실시일 + 교정주기(개월) 로 다음 예정일을 채움 (비어 있을 때만)
+        // 직접 고친 다음 예정일은 건드리지 않음
+        let nextTouched = isEdit && !!row.next_date;
+        $content.find('#next_date').on('input change', function (e) { if (e.originalEvent) nextTouched = true; });
+        const fillNext = () => {
+          if ($content.find('#hist_type').val() !== 'calib' || nextTouched) return;
+          const inst = _this.instruments.find(i => String(i.inst_id) === String($inst.val()));
+          const d = $content.find('#hist_date').val();
+          if (!inst || !inst.calib_cycle || !d) return;
+          const dt = new Date(d); dt.setMonth(dt.getMonth() + Number(inst.calib_cycle));
+          $content.find('#next_date').val(dt.toISOString().slice(0, 10));
+        };
+        $content.find('#instrument_id, #hist_type, #hist_date').on('change', fillNext);
+
+        $content.find('#btnSave').on('click', function () {
+          let data = FormUtil.extractForm($content.find('#histForm'));
+          if (!data.instrument_id) { Alert.alert('', '계측기를 선택하세요.'); return; }
+          if (!data.hist_date) { Alert.alert('', '실시일을 입력하세요.'); return; }
+          data.spjangcd = sessionStorage.getItem('spjangcd');
+          AjaxUtil.postAsyncData(gUrl + '/history_save', data, function (res) {
+            if (res && res.success === false) { Alert.alert('', res.message || '저장하지 못했습니다.'); return; }
+            Notify.success('저장되었습니다.');
+            modal.close();
+            _this.searchDataBind();
+          });
+        });
+      }
+
+      deleteRow() {
+        const _this = this;
+        const row = this.grid.current();
+        if (!row) { Alert.alert('', '삭제할 이력을 선택하세요.'); return; }
+        Alert.confirm('', '선택한 이력을 삭제하시겠습니까?', function () {
+          AjaxUtil.postAsyncData(gUrl + '/history_delete', {id: row.hist_id}, function (res) {
+            if (res && res.success === false) { Alert.alert('', res.message || '삭제하지 못했습니다.'); return; }
+            Notify.success('삭제되었습니다.');
+            _this.searchDataBind();
+          });
+        });
+      }
+    }
+
+    let page = null;
+
+    $(document).ready(function () {
+      $('#srchStartDt').val(CommonUtil.getYYYYMMDD(-365));
+      $('#srchEndDt').val(CommonUtil.getYYYYMMDD(30));
+      page = new InstrumentManage();
+      $('#btnSearch').on('click', () => page.searchDataBind());
+      $('#cboHistType').on('change', () => page.searchDataBind());
+      $('#txtKeyword').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); page.searchDataBind(); } });
+      $('#btnAdd').on('click', () => page.showPopup(null));
+      $('#btnEdit').on('click', () => { const r = page.grid.current(); if (!r) { Alert.alert('', '수정할 이력을 선택하세요.'); return; } page.showPopup(r); });
+      $('#btnDelete').on('click', () => page.deleteRow());
+      page.searchDataBind();
+    });
+  </script>
+</th:block>
+</html>
