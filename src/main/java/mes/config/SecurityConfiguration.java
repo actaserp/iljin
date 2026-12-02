@@ -73,7 +73,7 @@ public class SecurityConfiguration {
                                 "/pda/login", "/pda/app/version/**", "/pda/**",
                                 // API 및 외부 연동
                                 "/useridchk/**", "/user-auth/**", "/user-auth/save",
-                                "/popbill/webhook", "/api/transaction/input/**",
+                                "/popbill/webhook",   // 2026-12-02: /api/transaction/input/** 제거 (계좌·거래내역이 로그인 없이 조회·삭제되던 문제)
                                 "/api/das_device", "/authentication/**",
                                 // 도면 원본(DWG) 열기 처리기용. 한 번 쓰는 표(2분) 없이는 404 — PartDrawingController.file
                                 "/api/production/part_drawing/file"
